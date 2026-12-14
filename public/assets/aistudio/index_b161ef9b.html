@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b3d2e">
+<title>CivicConnect · Mayor's Office Platform</title>
+<style>
+:root{--g:#0b3d2e;--g2:#12624a;--gold:#c9992f;--bg:#f4f6f5;--card:#fff;--ink:#14201b;--mut:#5f6d66;--line:#e2e8e4;--soft:#eaf3ee;--bad:#b42318;--blue:#1d5fa8;--sh:0 1px 3px rgba(11,61,46,.08),0 8px 24px rgba(11,61,46,.06);color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+:root:not([data-theme="light"]){}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1512;--card:#17211c;--ink:#e8efeb;--mut:#9aa9a1;--line:#27342d;--soft:#1c2c25;--g:#0f5a43;--g2:#16805f;--sh:0 1px 3px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1512;--card:#17211c;--ink:#e8efeb;--mut:#9aa9a1;--line:#27342d;--soft:#1c2c25;--g:#0f5a43;--g2:#16805f;--sh:0 1px 3px rgba(0,0,0,.4);color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+h1,h2,h3{margin:0;font-family:Georgia,"Times New Roman",serif;color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.hide{display:none!important}
+.bar{background:#241a02;color:#f6e7b8;font-size:13px;display:flex;gap:8px;justify-content:center;align-items:center;padding:7px 10px;flex-wrap:wrap}
+.bar button{background:none;border:1px solid #f6e7b866;color:#f6e7b8;border-radius:99px;padding:3px 12px;font-size:13px}
+.bar button.on{background:var(--gold);color:#241a02;border-color:var(--gold);font-weight:700}
+.btn{border:0;border-radius:10px;background:var(--g);color:#fff;font-weight:600;padding:11px 18px}
+.btn:hover{background:var(--g2)}
+.btn.gold{background:var(--gold);color:#241a02}
+.btn.ln{background:transparent;color:var(--g2);border:1.5px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:14px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:18px;margin-bottom:16px}
+.card h3{font-size:18px;margin-bottom:4px}
+.sub{color:var(--mut);font-size:14px;margin:0 0 12px}
+input[type=text],input[type=password],input[type=tel],input[type=datetime-local],select,textarea{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--card)}
+textarea{min-height:96px;resize:vertical}
+label.f{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:12px 0 4px}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;box-shadow:var(--sh)}
+.stat b{display:block;font:700 28px Georgia,serif;color:var(--g2)}.stat span{color:var(--mut);font-size:13px}
+.pill{display:inline-block;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.p-new{background:#fbefcf;color:#7a5a08}.p-prog{background:#dbe9f7;color:var(--blue)}.p-done{background:#d6efe2;color:#14653f}.p-out{background:#f3d9d6;color:var(--bad)}
+.tag{display:inline-block;background:var(--soft);color:var(--g2);border-radius:6px;padding:1px 8px;font-size:12px;font-weight:600;margin:0 4px 4px 0}
+/* landing */
+.land{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(1200px 500px at 70% -10%,#1b7a5a55,transparent),linear-gradient(160deg,#082c21,#0f5a43);color:#fff;text-align:center}
+.land h1{color:#fff;font-size:clamp(34px,6vw,54px);margin:10px 0}
+.land p{max-width:560px;margin:0 auto 22px;opacity:.9;font-size:18px}
+.crest{width:68px;height:68px;border-radius:50%;border:3px solid var(--gold);background:#f6ecd2;color:#0b3d2e;display:grid;place-items:center;font:700 32px Georgia,serif;margin:0 auto}
+.lb{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}.lb .btn{padding:14px 26px;font-size:17px}
+.feat{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:28px;font-size:14px;opacity:.85}
+.feat span{border:1px solid #ffffff44;border-radius:99px;padding:4px 14px}
+/* office shell */
+.shell{display:flex;min-height:100vh}
+.side{width:230px;background:var(--g);color:#fff;padding:18px 12px;flex:none}
+.side .brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;font:700 18px Georgia,serif}
+.side .brand i{width:34px;height:34px;border-radius:50%;background:#f6ecd2;color:var(--g);display:grid;place-items:center;font-style:normal}
+.nv{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;color:#ffffffcc;padding:10px 12px;border-radius:10px;text-align:left;margin-bottom:2px}
+.nv svg{width:19px;height:19px;flex:none}.nv:hover{background:#ffffff14}.nv.on{background:#ffffff26;color:#fff;font-weight:700}
+.nv em{margin-left:auto;background:var(--gold);color:#241a02;border-radius:99px;font-size:11px;font-style:normal;font-weight:800;padding:0 7px}
+.main{flex:1;min-width:0;padding:22px;max-width:1100px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.head h2{font-size:26px}
+.mbar,.ov,.sx{display:none}
+.land,.shell{min-height:100vh;min-height:100dvh}
+.hbtn{width:44px;height:44px;border-radius:10px;border:1.5px solid #ffffff55;background:#ffffff14;color:#fff;place-items:center;flex:none;padding:0}
+.hbtn svg{width:24px;height:24px}
+.badge{margin-left:auto;background:var(--gold);color:#241a02;border-radius:99px;font-size:12px;font-weight:800;padding:3px 10px}
+.rbar{position:sticky;top:0;z-index:20;background:#082c21;color:#fff;display:flex;align-items:center;gap:14px;padding:8px 16px}
+.rbar b{font:700 18px Georgia,serif;margin-right:auto}
+.rl{display:flex;gap:6px;align-items:center}
+.rl a,.rl button{color:#fff;text-decoration:none;padding:8px 12px;border-radius:8px;background:none;border:0;font-size:15px}
+.rl a:hover,.rl button:hover{background:#ffffff1f}
+.rbar .hbtn{display:none}
+.res [id]{scroll-margin-top:70px}
+.side .brand .hbtn{margin-left:auto}
+@media(max-width:800px){
+.mbar{display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:20;background:var(--g);color:#fff;padding:8px 12px}
+.mbar .hbtn{display:grid}
+.mbar .t{font:700 18px Georgia,serif;line-height:1.2}.mbar .t small{display:block;font:400 12px "Segoe UI",sans-serif;opacity:.8}
+.shell{flex-direction:column}
+.side{position:fixed;top:0;bottom:0;left:0;width:280px;max-width:84vw;z-index:40;transform:translateX(-102%);visibility:hidden;transition:transform .25s ease,visibility .25s;overflow-y:auto;padding-top:calc(18px + env(safe-area-inset-top,0px))}
+.side.open{transform:none;visibility:visible;box-shadow:8px 0 30px #0006}
+.sx{display:grid}
+.ov{position:fixed;inset:0;z-index:30;background:#0007;border:0;padding:0}
+.ov.open{display:block}
+.nv{padding:14px 12px;font-size:17px}
+.main{padding:14px}
+.head h2{font-size:22px}
+.rbar .hbtn{display:grid}
+.rl{display:none;position:absolute;left:0;right:0;top:100%;background:#082c21;flex-direction:column;align-items:stretch;padding:8px 12px 14px;box-shadow:0 12px 24px #0005}
+.rl.open{display:flex}
+.rl a,.rl button{padding:14px 12px;font-size:17px;text-align:left}
+.btn,.chip{min-height:44px}.btn.sm{min-height:40px}
+.ct tr{display:grid;grid-template-columns:34px 1fr;gap:2px 8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ct tr:first-child{display:none}
+.ct td{border:0;padding:0}
+.ct td:nth-child(1){grid-row:1/5;align-self:start}
+.ct td:nth-child(2){font-weight:700}
+.ct td[colspan]{grid-column:1/-1;grid-row:auto}
+}
+.chart{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:10px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--mut)}
+.chart i{display:block;width:100%;max-width:46px;background:linear-gradient(var(--g2),var(--g));border-radius:6px 6px 0 0}
+.hb{margin:8px 0}.hb div{height:9px;border-radius:9px;background:var(--soft);overflow:hidden}.hb i{display:block;height:100%;background:var(--gold)}
+.hb span{display:flex;justify-content:space-between;font-size:13px}
+.pic{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:linear-gradient(135deg,var(--g),var(--g2));display:grid;place-items:center;color:#ffffffaa;font:700 40px Georgia,serif}
+.row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .th{width:76px;height:56px;border-radius:8px;object-fit:cover;background:linear-gradient(135deg,var(--g),var(--g2));flex:none}
+.row .bd{flex:1;min-width:0}.row p{margin:2px 0;font-size:14px}
+.m{color:var(--mut);font-size:12.5px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);border-radius:99px;padding:6px 14px;background:var(--card);font-size:14px;font-weight:600}
+.chip.on{background:var(--soft);border-color:var(--g2);color:var(--g2)}
+.drop{display:block;width:100%;border:2px dashed var(--line);border-radius:14px;background:var(--soft);padding:26px;text-align:center;font-weight:600;color:var(--g2)}
+.pg{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:14px}.pg b{color:var(--g2)}
+.wait{display:flex;gap:10px;align-items:center;color:var(--mut)}.sp{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--g2);border-radius:50%;animation:s .8s linear infinite}@keyframes s{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#14201b;color:#fff;padding:12px 20px;border-radius:10px;z-index:50;box-shadow:0 8px 30px #0006;max-width:90%}
+.res-h{background:linear-gradient(160deg,#082c21,#12624a);color:#fff;padding:34px 20px 54px;text-align:center}
+.res-h h1{color:#fff;font-size:clamp(28px,5vw,42px)}.res-h p{opacity:.9;max-width:520px;margin:8px auto 0}
+.res{max-width:900px;margin:-30px auto 0;padding:0 16px 40px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;padding:8px 6px;border-bottom:1px solid var(--line)}td{padding:9px 6px;border-bottom:1px solid var(--line)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="toast" class="toast hide" role="status"></div>
+<script>
+const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const D=864e5,now=Date.now();
+const fd=t=>new Date(t).toLocaleDateString("en-GB",{day:"numeric",month:"short"});
+/* ======== ONLY THE DEVELOPER EDITS THIS ======== */
+const API_URL="PASTE-N8N-WEBHOOK-URL-HERE";
+/* =============================================== */
+const REMOTE=API_URL.indexOf("PASTE")!==0;
+const mem={};const KEY="civic_v3",AUTH_KEY="civic_auth";
+function load(){if(REMOTE)return null;try{const v=JSON.parse(localStorage.getItem(KEY));if(v)return v}catch(e){}return mem.s||null}
+function save(){mem.s=S;if(REMOTE){qsave();return}try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const CH=["Facebook","Instagram","TikTok","X","WhatsApp Channel"];
+const seed=()=>({posts:[],fb:[],ct:[],ms:[]});
+let S=load()||seed();if(!REMOTE)save();
+const ui={v:"home",auth:{},target:"office",tab:"overview",cp:{caps:{},ch:["Facebook","Instagram","TikTok","X","WhatsApp Channel"],act:"Facebook",when:"now",at:"",load:false,pub:null},msg:{g:"All groups",via:["WhatsApp"],text:""},cs:{q:"",g:"All",sel:[]},open:null};
+async function api(action,extra){const me=ui.me||{};const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,email:me.email,hash:me.hash,...extra})});if(!r.ok)throw new Error("net");return r.json()}
+async function hashPw(email,pw){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(email.toLowerCase().trim()+":"+pw));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("")}
+function applyData(d){S.posts=d.posts||[];S.fb=d.fb||[];S.ct=d.ct||[];S.ms=d.ms||[];ui.ver=d.v}
+let sq=0,sb=false,sd=false;
+function qsave(){if(!ui.me)return;clearTimeout(sq);sq=setTimeout(flush,500)}
+async function flush(){if(sb){sd=true;return}sb=true;
+try{const r=await api("save",{base:ui.ver,data:{posts:S.posts,fb:S.fb,ct:S.ct,ms:S.ms}});
+if(r.ok)ui.ver=r.v;else if(r.conflict){applyData(r.data);toast("Someone else saved changes. The latest data was loaded. Please redo your last change.");render()}else toast(r.error||"Could not save")}
+catch(e){toast("No connection. Your last change was not saved.")}
+sb=false;if(sd){sd=false;flush()}}
+async function enter(u){ui.me=u;ui.auth.office=true;const r=await api("get");if(!r.ok)throw new Error(r.error||"fail");applyData(r.data);ui.users=r.users||[];try{localStorage.setItem(AUTH_KEY,JSON.stringify({email:u.email,hash:u.hash}))}catch(e){}ui.v="office";render()}
+const IC={staff:"M16 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-7 7-7h2c4 0 7 3 7 7",overview:"M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z",create:"M12 5v14M5 12h14",posts:"M4 5h16v14H4zM4 9h16",inbox:"M3 13l3-8h12l3 8v6H3zM3 13h5l1 2h6l1-2h5",contacts:"M16 11a4 4 0 100-8 4 4 0 000 8zM3 21c0-4 3-7 7-7h2c4 0 7 3 7 7",messages:"M3 5h18v12H8l-5 4z",settings:"M12 8a4 4 0 100 8 4 4 0 000-8zM3 12h3M18 12h3M12 3v3M12 18v3"};
+const ic=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${IC[n]||IC.contacts}"/></svg>`;
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.remove("hide");clearTimeout(toast.k);toast.k=setTimeout(()=>t.classList.add("hide"),2800)}
+async function ai(prompt,dataUrl){try{if(!window.claude)return null;const s=await claude.use("sample");if(!s)return null;const o={cache:false};
+if(dataUrl){const l=await s.limits();if(!l.images)return null;const b=atob(dataUrl.split(",")[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);o.images=[new Blob([u],{type:"image/jpeg"})]}
+const r=await s(prompt,o);return(r.text||"").trim()||null}catch(e){return null}}
+const open=()=>S.fb.filter(f=>f.st!=="Resolved").length,newc=()=>S.fb.filter(f=>f.st==="New").length;
+const groups=()=>[...new Set(S.ct.map(c=>c.g))];
+const normPhone=p=>{let s=String(p).replace(/[^\d+]/g,"");if(s.startsWith("+"))return s;if(s.startsWith("00"))return"+"+s.slice(2);if(s.startsWith("256"))return"+"+s;if(s.startsWith("0"))return"+256"+s.slice(1);return s};
+const vis=()=>{const q=(ui.cs.q||"").trim().toLowerCase();return S.ct.filter(c=>(ui.cs.g==="All"||c.g===ui.cs.g)&&(!q||(c.n+" "+c.p+" "+c.g).toLowerCase().includes(q)))};
+const recips=g=>S.ct.filter(c=>!c.out&&(g==="Selected contacts"?ui.cs.sel.includes(c.id):(g==="All groups"||c.g===g)));
+const clist=()=>{const gs=groups(),v=vis(),ok=v.filter(c=>!c.out),n=ui.cs.sel.filter(i=>S.ct.some(c=>c.id===i&&!c.out)).length;
+if(ui.cs.g!=="All"&&!gs.includes(ui.cs.g))ui.cs.g="All";
+return`<div class="chips" style="margin:12px 0">${["All",...gs].map(g=>`<button class="chip ${ui.cs.g===g?"on":""}" data-cg="${esc(g)}">${esc(g)} · ${g==="All"?S.ct.length:S.ct.filter(c=>c.g===g).length}</button>`).join("")}</div><p class="sub">${n} selected · ${v.length} shown</p><div class="scroll"><table class="ct"><tr><th><input type="checkbox" id="csa" style="width:20px;height:20px" ${ok.length&&ok.every(c=>ui.cs.sel.includes(c.id))?"checked":""} aria-label="Select everyone shown"></th><th>Name</th><th>Phone</th><th>Group</th><th>Status</th><th></th></tr>${v.map(c=>`<tr><td><input type="checkbox" data-cs="${c.id}" style="width:20px;height:20px" ${ui.cs.sel.includes(c.id)?"checked":""} ${c.out?"disabled":""} aria-label="Select ${esc(c.n)}"></td><td>${esc(c.n)}</td><td>${esc(c.p)}</td><td>${esc(c.g)}</td><td><span class="pill ${c.out?"p-out":"p-done"}">${c.out?"Opted out":"Subscribed"}</span></td><td style="white-space:nowrap"><button class="btn sm ln" data-out="${c.id}">${c.out?"Resubscribe":"Opt out"}</button> <button class="btn sm ln" data-delc="${c.id}" aria-label="Remove ${esc(c.n)}">&times;</button></td></tr>`).join("")||`<tr><td colspan="6" class="m">${S.ct.length?"No one matches your search.":"No contacts yet. Add one above."}</td></tr>`}</table></div><button class="btn gold" data-act="msgsel" style="margin-top:14px" ${n?"":"disabled"}>${n?"Send a message to "+n+(n===1?" person":" people"):"Select people to message"}</button>`};
+const stc=s=>s==="New"?"p-new":s==="In progress"?"p-prog":"p-done";
+const thumb=p=>p.img?`<img class="th" src="${p.img}" alt="">`:`<div class="th" aria-hidden="true"></div>`;
+const pic=p=>p.img?`<img class="pic" src="${p.img}" alt="${esc(p.ttl||"Activity")}">`:`<div class="pic" aria-hidden="true">${esc((p.ttl||"M").charAt(0))}</div>`;
+
+/* ---------- views ---------- */
+function home(){return`<section class="land"><div><div class="crest">M</div><h1>CivicConnect</h1><p>One platform for the Mayor's Office to publish to every channel, hear from residents, and keep the community informed.</p>
+<div class="lb"><button class="btn gold" data-go="office">Open Office dashboard</button></div>
+<div class="feat"><span>Post once, reach all platforms</span><span>AI-written captions</span><span>Resident feedback inbox</span><span>WhatsApp updates to the community</span></div></div></section>`}
+
+function login(){const st=REMOTE&&ui.setup;return`<section class="land"><div style="width:100%;max-width:400px"><div class="crest">M</div><h1 style="font-size:32px">${st?"First-time setup":"Office sign in"}</h1><div class="card" style="text-align:left;color:var(--ink);margin-top:18px">${st?`<label class="f" style="margin-top:0">Your name</label><input id="ln" type="text" autocomplete="name">`:""}<label class="f" ${st?"":'style="margin-top:0"'}>Staff email</label><input id="le" type="text" autocomplete="username" inputmode="email"><label class="f">Password</label><input id="lp" type="password" autocomplete="${st?"new-password":"current-password"}">${st?`<label class="f">Setup key</label><input id="lk" type="password" autocomplete="off"><p class="m">The setup key is set inside the n8n workflow. This creates the first admin account.</p>`:""}<button class="btn gold" style="width:100%;margin-top:16px;padding:13px" data-act="${st?"setup":"login"}">${st?"Create admin account":"Sign in"}</button></div><button class="btn ln" style="color:#fff;border-color:#fff8;margin-top:6px" data-go="home">Back to home</button></div></section>`}
+function office(){const nav=[["overview","Overview"],["create","New post"],["posts","Posts"],["inbox","Inbox"],["contacts","Contacts"],["messages","Messages"],...(ui.me&&ui.me.admin?[["staff","Staff"]]:[])];
+return`<header class="mbar"><button class="hbtn" data-act="menu" aria-label="Open menu" aria-expanded="false" aria-controls="side"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div class="t">CivicConnect<small>${(nav.find(n=>n[0]===ui.tab)||[])[1]||""}</small></div>${newc()?`<span class="badge">${newc()} new</span>`:""}</header><div class="shell"><button class="ov" id="ov" data-act="closemenu" aria-label="Close menu" tabindex="-1"></button><nav class="side" id="side" aria-label="Main"><div class="brand"><i>M</i>CivicConnect<button class="hbtn sx" data-act="closemenu" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>${nav.map(n=>`<button class="nv ${ui.tab===n[0]?"on":""}" data-tab="${n[0]}">${ic(n[0])}${n[1]}${n[0]==="inbox"&&newc()?`<em>${newc()}</em>`:""}</button>`).join("")}<button class="nv" data-act="logout" style="margin-top:14px;border-top:1px solid #ffffff33;border-radius:0 0 10px 10px">Sign out</button></nav><main class="main">${tabs[ui.tab]()}</main></div>`}
+const H=(t,s,a="")=>`<div class="head"><div><h2>${t}</h2><p class="sub" style="margin:0">${s}</p></div>${a}</div>`;
+const tabs={
+overview(){const tot=S.posts.reduce((a,p)=>a+p.reach,0),last=[...S.posts].sort((a,b)=>a.t-b.t).slice(-6),mx=Math.max(...last.map(p=>p.reach),1),cnt={};S.posts.forEach(p=>p.ch.forEach(c=>cnt[c]=(cnt[c]||0)+1));
+return H("Good day, Mayor's Office","Here is how your community engagement looks.",`<button class="btn gold" data-tab="create">+ New post</button>`)+
+`<div class="grid g4" style="margin-bottom:16px"><div class="stat"><b>${tot.toLocaleString()}</b><span>People reached</span></div><div class="stat"><b>${S.posts.length}</b><span>Posts published</span></div><div class="stat"><b>${open()}</b><span>Open resident requests</span></div><div class="stat"><b>${S.ct.filter(c=>!c.out).length}</b><span>Contacts reachable on WhatsApp</span></div></div>
+<div class="grid g2"><div class="card"><h3>Reach per post</h3><p class="sub">Latest activities</p><div class="chart">${last.length?"":'<p class="sub" style="margin:auto">No posts yet. Create your first post.</p>'}${last.map(p=>`<div><span>${(p.reach/1000).toFixed(1)}k</span><i style="height:${Math.max(8,p.reach/mx*100)}%"></i><span>${fd(p.t)}</span></div>`).join("")}</div></div>
+<div class="card"><h3>Posts by platform</h3><p class="sub">Where activities are published</p>${S.posts.length?"":'<p class="sub">No posts yet.</p>'}${Object.entries(cnt).map(([k,v])=>`<div class="hb"><span><b>${esc(k)}</b><span>${v}</span></span><div><i style="width:${v/S.posts.length*100}%"></i></div></div>`).join("")}</div></div>
+<div class="card"><h3>Needs your attention</h3><p class="sub">Latest resident requests</p>${S.fb.filter(f=>f.st==="New").slice(0,3).map(f=>`<div class="row"><div class="bd"><b>${esc(f.n)}</b> <span class="tag">${esc(f.c)}</span><span class="m">${esc(f.w)}</span><p>${esc(f.m)}</p></div><button class="btn sm" data-tab="inbox">Open</button></div>`).join("")||`<p class="sub">All caught up.</p>`}</div>`},
+create(){const c=ui.cp,has=Object.keys(c.caps).length;
+if(c.pub)return H("Publishing","Sending to your selected accounts")+`<div class="card">${c.pub.map(x=>`<div class="pg">${x.done?(x.st==="fail"?'<b style="color:var(--bad)">&#10007;</b>':x.st==="na"?"<b>&#8211;</b>":"<b>&#10003;</b>"):'<div class="sp"></div>'} ${esc(x.c)} <span class="m">${x.done?esc(x.msg||"Published"):"Sending…"}</span></div>`).join("")}${c.pub.every(x=>x.done)?`<button class="btn" style="margin-top:12px" data-act="again">Create another post</button>`:""}</div>`;
+return H("New post","Add a photo. The AI writes a caption for every platform.")+`<div class="grid g2"><div><div class="card"><h3>1. Photo</h3><input id="file" type="file" accept="image/*" class="hide">${c.frame?`<img class="pic" src="${c.frame}" alt="Chosen">`:""}<button class="drop" data-act="pick" style="margin-top:${c.frame?10:0}px">${c.frame?"Choose a different one":"Tap to add a photo"}</button><label class="f">What is this about? (optional)</label><input id="pn" type="text" value="${esc(c.note||"")}" placeholder="e.g. Mayor opening the new health centre" autocomplete="off"></div>
+${c.load?`<div class="card wait"><div class="sp"></div>Writing captions for each platform…</div>`:""}
+${has?`<div class="card"><h3>2. Captions</h3><p class="sub">Edit anything you like.</p><div class="chips" style="margin-bottom:10px">${CH.map(n=>`<button class="chip ${c.act===n?"on":""}" data-cap="${n}">${n}</button>`).join("")}</div><textarea id="cap" aria-label="Caption">${esc(c.caps[c.act]||c.caps.Facebook||"")}</textarea><button class="btn sm ln" style="margin-top:10px" data-act="regen">Write it again</button></div>`:""}</div>
+<div>${has?`<div class="card"><h3>3. Publish to</h3><div class="chips">${CH.map(n=>`<button class="chip ${c.ch.includes(n)?"on":""}" data-ch="${n}">${c.ch.includes(n)?"&#10003; ":""}${n}</button>`).join("")}</div>
+<label class="f">When</label><div class="chips"><button class="chip ${c.when==="now"?"on":""}" data-when="now">Now</button>${REMOTE?"":`<button class="chip ${c.when==="later"?"on":""}" data-when="later">Schedule</button>`}</div>${c.when==="later"?`<input id="at" type="datetime-local" value="${esc(c.at)}" style="margin-top:8px">`:""}
+<button class="btn gold" style="width:100%;margin-top:16px;padding:14px" data-act="publish">${c.when==="now"?"Publish now":"Schedule post"}</button></div>`:`<div class="card"><h3>How it works</h3><p class="sub">Add a photo, review the AI captions, pick your accounts, and publish everywhere with one tap. Staff no longer repeat the same post on each platform.</p></div>`}</div></div>`},
+staff(){const u=ui.users||[];return H("Staff","Up to 5 people can sign in to this dashboard")+`<div class="card"><h3>${u.length} of 5 accounts</h3>${u.map(x=>`<div class="row"><div class="bd"><b>${esc(x.name)}</b> ${x.admin?'<span class="tag">Admin</span>':""}<p class="m">${esc(x.email)}</p></div>${x.email===ui.me.email?"":`<button class="btn sm ln" data-rmu="${esc(x.email)}">Remove</button>`}</div>`).join("")}</div>${u.length<5?`<div class="card"><h3>Add a staff member</h3><label class="f">Name</label><input id="sn2" type="text"><label class="f">Email</label><input id="se2" type="text" inputmode="email" autocomplete="off"><label class="f">Temporary password</label><input id="sp2" type="password" autocomplete="new-password"><button class="btn gold" style="margin-top:14px" data-act="adduser">Add staff member</button></div>`:""}`},
+posts(){return H("Posts","Everything published and scheduled")+`<div class="card">${[...S.posts].sort((a,b)=>b.t-a.t).map(p=>`<div class="row">${thumb(p)}<div class="bd"><b>${esc(p.ttl||"Activity")}</b> <span class="m">${p.t>now?"Scheduled for "+fd(p.t):fd(p.t)}</span><p>${esc(p.text)}</p>${p.ch.map(c=>`<span class="tag">${esc(c)}</span>`).join("")}</div><div style="text-align:right"><b style="font:700 20px Georgia">${p.reach?p.reach.toLocaleString():"—"}</b><div class="m">reached</div></div></div>`).join("")||'<p class="sub">No posts yet. Create your first post.</p>'}</div>`},
+inbox(){return H("Resident inbox","Requests and feedback from the community portal")+S.fb.slice().sort((a,b)=>b.t-a.t).map(f=>`<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${esc(f.n)}</b> <span class="m">${esc(f.w)} · ${fd(f.t)}</span><br><span class="tag">${esc(f.c)}</span></div><span class="pill ${stc(f.st)}">${f.st}</span></div><p>${esc(f.m)}</p>${f.r?`<p class="m" style="background:var(--soft);padding:8px 10px;border-radius:8px"><b>Reply:</b> ${esc(f.r)}</p>`:""}
+${f.st!=="Resolved"?(ui.open===f.id?`<textarea id="rp" aria-label="Reply">${esc(ui.draft||"")}</textarea><div class="chips" style="margin-top:8px"><button class="btn sm" data-reply="${f.id}">Send reply</button><button class="btn sm ln" data-draft="${f.id}">AI draft reply</button></div>`:`<div class="chips"><button class="btn sm" data-openr="${f.id}">Reply</button><button class="btn sm ln" data-st="${f.id}|In progress">Mark in progress</button><button class="btn sm ln" data-st="${f.id}|Resolved">Resolve</button></div>`):""}</div>`).join("")||'<div class="card"><p class="sub">No messages from residents yet.</p></div>'},
+contacts(){const gs=groups();return H("Contacts","Your community lists in one place",`<button class="btn sm ln" data-act="imp">Import list</button>`)+`<input id="cf" type="file" accept=".csv,.txt" class="hide"><div class="card"><h3>Add a contact</h3><div class="grid g4" style="align-items:end"><div><label class="f">Name</label><input id="cn" type="text"></div><div><label class="f">Phone</label><input id="cp" type="tel"></div><div><label class="f">Group</label><input id="cg" type="text" list="gl" placeholder="e.g. Ward 1"><datalist id="gl">${gs.map(g=>`<option value="${esc(g)}">`).join("")}</datalist></div><button class="btn" data-act="addc">Add</button></div></div>
+<div class="card"><h3>Find and select people</h3><p class="sub">Search, pick a group, tick the people you want, then send them a message.</p><input id="cq" type="text" placeholder="Search by name, phone or group" value="${esc(ui.cs.q)}" aria-label="Search contacts" autocomplete="off"><div id="clist">${clist()}</div></div>`},
+messages(){const m=ui.msg;if(m.g==="Selected contacts"&&!ui.cs.sel.length)m.g="All groups";const gs=["All groups",...(ui.cs.sel.length?["Selected contacts"]:[]),...groups()],rc=recips(m.g).length;
+return H("Messages","Send updates to your community on WhatsApp")+`<div class="grid g2"><div class="card"><h3>New message</h3><label class="f">Send to</label><select id="mg">${gs.map(g=>`<option ${m.g===g?"selected":""}>${esc(g)}</option>`).join("")}</select><p class="m" style="margin-top:12px">Sent through WhatsApp.</p><label class="f">Message</label><textarea id="mt" aria-label="Message">${esc(m.text)}</textarea><div class="m" id="cc">${m.text.length} characters</div>
+<div class="chips" style="margin-top:10px"><button class="btn ln sm" data-act="aimsg">Help me write it</button><button class="btn gold" data-act="sendm">Send to ${rc} people</button></div><p class="m">Residents who opted out are skipped automatically.</p></div>
+<div class="card"><h3>Sent messages</h3>${S.ms.slice().sort((a,b)=>b.t-a.t).map(x=>`<div class="row"><div class="bd"><span class="m">${fd(x.t)} · ${esc(x.g)} · ${x.via.join(" + ")} · ${x.n} people</span><p>${esc(x.text)}</p></div></div>`).join("")||`<p class="sub">Nothing sent yet.</p>`}</div></div>`}};
+
+function resident(){const w=["Ward 1","Ward 2","Ward 3"];return`<div class="rbar"><b>CivicConnect</b><button class="hbtn" data-act="rmenu" aria-label="Open menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><nav class="rl" aria-label="Resident menu"><a href="#rmsg">Send a message</a><a href="#rnews">Latest news</a><a href="#rsub">Get updates</a><button data-go="home">Home</button></nav></div><header class="res-h"><div class="crest">M</div><h1>Your Mayor. Your Voice.</h1><p>See what your Mayor's office is doing for the community, and tell us what matters to you.</p></header><div class="res">
+<div class="card" id="rmsg"><h3>Send us a message</h3><p class="sub">Report an issue or share an idea. The Mayor's office reads every message.</p><div class="grid g2"><div><label class="f">Your name</label><input id="rn" type="text"></div><div><label class="f">Ward</label><select id="rw">${w.map(x=>`<option>${x}</option>`).join("")}</select></div></div><label class="f">Topic</label><select id="rc">${["Roads","Water","Health","Security","Other"].map(x=>`<option>${x}</option>`).join("")}</select><label class="f">Your message</label><textarea id="rm"></textarea><button class="btn gold" style="margin-top:12px" data-act="sendf">Send to the Mayor's office</button></div>
+<h2 id="rnews" style="margin:22px 0 10px">Latest from the Mayor</h2>${[...S.posts].filter(p=>p.t<=now).sort((a,b)=>b.t-a.t).map(p=>`<div class="card">${pic(p)}<div class="m" style="margin-top:10px">${fd(p.t)}</div><h3>${esc(p.ttl||"Community update")}</h3><p style="margin:4px 0 0">${esc(p.text)}</p></div>`).join("")||'<div class="card"><p class="sub">No updates yet.</p></div>'}
+<div class="card" id="rsub"><h3>Get updates on your phone</h3><p class="sub">Receive news on WhatsApp. You can stop at any time.</p><div class="grid g2"><div><label class="f">Name</label><input id="sn" type="text"></div><div><label class="f">Phone</label><input id="sp" type="tel"></div></div><label class="f">Your area</label><select id="sg">${w.map(x=>`<option>${x}</option>`).join("")}</select><label style="display:flex;gap:8px;margin-top:12px;font-size:14px"><input type="checkbox" id="sc"> I agree to receive messages from the Mayor's office and understand I can opt out.</label><button class="btn" style="margin-top:12px" data-act="sub">Subscribe</button></div></div>`}
+
+/* ---------- render + events ---------- */
+function render(){const r=$("#root");r.innerHTML=ui.v==="home"?home():ui.v==="login"?login():ui.v==="office"?office():resident();
+document.body.style.overflow="";window.scrollTo(0,0)}
+const menu=o=>{const s=$("#side"),v=$("#ov"),b=$(".mbar .hbtn");if(!s)return;const x=o==null?!s.classList.contains("open"):o;s.classList.toggle("open",x);v.classList.toggle("open",x);if(b)b.setAttribute("aria-expanded",x);document.body.style.overflow=x?"hidden":"";if(x){const f=$(".nv.on",s)||$(".nv",s);if(f)f.focus()}else if(b&&o===false&&document.activeElement&&s.contains(document.activeElement))b.focus()};
+const rmenu=o=>{const l=$(".rl"),b=$(".rbar .hbtn");if(!l)return;const x=o==null?!l.classList.contains("open"):o;l.classList.toggle("open",x);if(b)b.setAttribute("aria-expanded",x)};
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){menu(false);rmenu(false)}});
+document.addEventListener("click",e=>{if(e.target.closest(".rl a"))rmenu(false)});
+if(window.matchMedia){const mq=matchMedia("(min-width:801px)");const f=()=>{menu(false);rmenu(false)};mq.addEventListener?mq.addEventListener("change",f):mq.addListener(f)}
+const go=v=>{if(v==="office"&&!ui.auth[v]){ui.target=v;ui.v="login";if(REMOTE&&ui.setup===undefined)api("status").then(r=>{ui.setup=!!r.setup;if(ui.v==="login")render()}).catch(()=>{})}else ui.v=v;render()};
+
+function frame(f){return new Promise((res,rej)=>{const u=URL.createObjectURL(f),v=f.type.startsWith("video"),el=document.createElement(v?"video":"img");
+const draw=()=>{const w=v?el.videoWidth:el.width,h=v?el.videoHeight:el.height,r=Math.min(1,900/Math.max(w,h)),c=document.createElement("canvas");c.width=Math.round(w*r);c.height=Math.round(h*r);c.getContext("2d").drawImage(el,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.7))};
+if(v){el.muted=true;el.playsInline=true;el.onloadeddata=()=>{el.currentTime=Math.min(1,(el.duration||1)/2)};el.onseeked=draw}else el.onload=draw;el.onerror=rej;el.src=u})}
+function demoCaps(note,k){const n=(note||"").trim().replace(/[.!\s]+$/,""),a=n||"Today the Mayor’s Office met with residents";
+const T=[
+{facebook:`${a}. Together we are building a cleaner, safer and stronger community for everyone. Thank you to all who joined us and keep supporting the work.`,instagram:`${a}. Building a better community, one step at a time. #Community #Leadership #Uganda #Progress`,tiktok:`${a} — this is what community looks like. #Uganda #Community #Leadership`,x:`${a}. Together we are building a stronger community. #Uganda #Community`},
+{facebook:`${a}. Your Mayor’s Office is working every day to serve you, and this is one more step forward. Thank you for standing with us.`,instagram:`${a}. Serving the people, every single day. #Service #Community #Uganda #Development`,tiktok:`Serving the people, every day. ${a}. #Uganda #Service #Community`,x:`${a}. Serving the people, every single day. #Uganda #Service`},
+{facebook:`${a}. We are proud of the progress we are making together. Your voice and your support keep this work moving.`,instagram:`${a}. Progress we can see, together. #Progress #Together #Community #Uganda`,tiktok:`Progress you can see. ${a}. #Uganda #Progress #Together`,x:`${a}. Progress we can see, together. #Uganda #Progress`}];
+const o=T[k%T.length];o.x=o.x.slice(0,240);return o}
+function shrink(u,max){return new Promise(res=>{const i=new Image();i.onload=()=>{const r=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement("canvas");c.width=Math.round(i.width*r);c.height=Math.round(i.height*r);c.getContext("2d").drawImage(i,0,0,c.width,c.height);res(c.toDataURL("image/jpeg",.6))};i.onerror=()=>res(null);setTimeout(()=>res(null),4000);i.src=u})}
+async function genCaps(){const c=ui.cp;c.load=true;render();
+const rr=REMOTE?await api("captions",{image:c.frame,note:c.note||""}).catch(()=>null):null;
+const t=REMOTE?null:await ai("You write social media posts for a mayor's office in Uganda. Look at the image and return ONLY a JSON object with keys facebook, instagram, tiktok, x. facebook: 2-3 warm sentences. instagram: 2 sentences plus 4 hashtags. tiktok: one punchy line plus 3 hashtags. x: under 240 characters. Describe only what is visible. Do not invent names, numbers or quotes."+(c.note?" Staff note about this activity: "+c.note:""),c.frame);
+let o=null;try{const m=t&&t.match(/\{[\s\S]*\}/);o=m&&JSON.parse(m[0])}catch(e){}
+if(REMOTE){if(rr&&rr.ok)o={facebook:rr.caps.facebook,instagram:rr.caps.instagram,tiktok:rr.caps.tiktok,x:rr.caps.x};else toast((rr&&rr.error)||"The AI could not be reached. Sample captions were added. Please edit them.")}
+if(!o){await sleep(1500);o=demoCaps(c.note,c.k=(c.k||0)+1)}c.caps={Facebook:o.facebook,Instagram:o.instagram,TikTok:o.tiktok,X:o.x,"WhatsApp Channel":o.facebook};
+c.load=false;c.act="Facebook";render()}
+async function publish(){const c=ui.cp;if(!c.ch.length)return toast("Pick at least one account");const cap=c.caps.Facebook||"";
+const when=c.when==="later"&&c.at?new Date(c.at).getTime():now;
+c.pub=c.ch.map(x=>({c:x,done:false}));render();
+let sent=[...c.ch];
+if(REMOTE){let res=null;try{res=await api("publish",{image:c.frame||"",caps:c.caps,channels:c.ch})}catch(e){}
+if(!res||!res.ok){c.pub=null;render();return toast((res&&res.error)||"Could not publish. Check the connection and try again.")}
+c.pub=c.ch.map(x=>{const r=(res.results||{})[x]||{st:"na",msg:"Not connected yet"};return{c:x,done:true,st:r.st,msg:r.msg}});sent=c.pub.filter(x=>x.st==="ok").map(x=>x.c);render()}
+else{for(let i=0;i<c.pub.length;i++){await sleep(700);c.pub[i].done=true;if(ui.tab==="create"&&ui.v==="office")render()}}
+if(REMOTE&&!sent.length)return toast("Nothing was published. See the list for the reasons.");
+const th=c.frame?await shrink(c.frame,420):null;
+S.posts.push({id:Date.now(),text:cap,ch:sent,t:when,reach:0,img:th,ttl:(c.note||"").trim()||"New activity"});save();toast(when>now?"Post scheduled":(REMOTE?"Post published":"Published to all selected accounts"));if(ui.tab==="create"&&ui.v==="office")render()}
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&["le","lp","lk","ln"].includes(e.target.id)){const b=$("[data-act=login],[data-act=setup]");if(b)b.click()}});
+document.addEventListener("input",e=>{const id=e.target.id,c=ui.cp;
+if(id==="cap")c.caps[c.act]=e.target.value;else if(id==="at")c.at=e.target.value;else if(id==="pn")c.note=e.target.value;else if(id==="mt"){ui.msg.text=e.target.value;const x=$("#cc");if(x)x.textContent=e.target.value.length+" characters"}else if(id==="rp")ui.draft=e.target.value;else if(id==="cq"){ui.cs.q=e.target.value;$("#clist").innerHTML=clist()}});
+document.addEventListener("change",async e=>{const id=e.target.id;
+if(id==="csa"){vis().filter(c=>!c.out).forEach(c=>{const i=ui.cs.sel.indexOf(c.id);if(e.target.checked){if(i<0)ui.cs.sel.push(c.id)}else if(i>=0)ui.cs.sel.splice(i,1)});$("#clist").innerHTML=clist();return}
+if(e.target.dataset.cs!==undefined){const k=+e.target.dataset.cs,i=ui.cs.sel.indexOf(k);if(e.target.checked){if(i<0)ui.cs.sel.push(k)}else if(i>=0)ui.cs.sel.splice(i,1);$("#clist").innerHTML=clist();return}
+if(id==="file"&&e.target.files[0]){try{ui.cp.frame=await frame(e.target.files[0]);ui.cp.caps={};await genCaps()}catch(x){toast("This file could not be opened")}}
+else if(id==="mg"){ui.msg.g=e.target.value;render()}
+else if(id==="cf"&&e.target.files[0]){const L=(await e.target.files[0].text()).split(/\r?\n/);let n=0;L.forEach(l=>{const p=l.split(/[,;\t]/).map(x=>x.trim());if(p.length>=2&&p[1].replace(/\D/g,"").length>=7){const ph=normPhone(p[1]);if(p[0]&&!S.ct.some(c=>c.p===ph)){S.ct.push({id:Date.now()+n,n:p[0],p:ph,g:p[2]||"Imported",out:false});n++}}});save();toast(n?n+" contacts imported":"No contacts found. Use: name, phone, group");render()}});
+document.addEventListener("click",async e=>{const t=e.target.closest("button,[data-go]");if(!t)return;const d=t.dataset,c=ui.cp;
+if(d.go)return go(d.go);
+if(d.tab){ui.tab=d.tab;ui.open=null;return render()}
+if(d.cap){c.act=d.cap;return render()}
+if(d.ch){c.ch=c.ch.includes(d.ch)?c.ch.filter(x=>x!==d.ch):[...c.ch,d.ch];return render()}
+if(d.when){c.when=d.when;return render()}
+if(d.via){const v=ui.msg.via;ui.msg.via=v.includes(d.via)?v.filter(x=>x!==d.via):[...v,d.via];return render()}
+if(d.openr){ui.open=+d.openr;ui.draft="";return render()}
+if(d.st){const[i,s]=d.st.split("|");S.fb.find(f=>f.id==i).st=s;save();toast("Marked "+s.toLowerCase());return render()}
+if(d.reply){const f=S.fb.find(x=>x.id==d.reply),r=($("#rp").value||"").trim();if(!r)return toast("Write a reply first");f.r=r;f.st="In progress";ui.open=null;save();toast("Reply sent to "+f.n);return render()}
+if(d.draft){const f=S.fb.find(x=>x.id==d.draft);t.textContent="Writing…";const r=await ai("Write a short, polite, professional reply (2-3 sentences) from a mayor's office in Uganda to this resident message. Do not promise specific dates. Output only the reply.\n\n"+f.m);ui.draft=r||"";if(!r)toast("AI is not connected yet. Write the reply yourself.");return render()}
+if(d.rmu){try{const r=await api("removeUser",{target:d.rmu});if(r.ok){ui.users=r.users;toast("Removed")}else toast(r.error||"Could not remove")}catch(x){toast("Could not connect")}return render()}
+if(d.cg){ui.cs.g=d.cg;$("#clist").innerHTML=clist();return}
+if(d.out){const c=S.ct.find(x=>x.id==d.out);if(c){c.out=!c.out;if(c.out)ui.cs.sel=ui.cs.sel.filter(i=>i!==c.id);save();$("#clist").innerHTML=clist()}return}
+if(d.delc){S.ct=S.ct.filter(x=>x.id!=d.delc);ui.cs.sel=ui.cs.sel.filter(i=>i!=d.delc);save();return render()}
+switch(d.act){
+case"menu":return menu();
+case"closemenu":return menu(false);
+case"rmenu":return rmenu();
+case"setup":{const n1=$("#ln").value.trim(),e1=$("#le").value.trim(),p1=$("#lp").value,k1=$("#lk").value;if(!n1||!e1||p1.length<6||!k1)return toast("Enter your name, email, a password of 6+ characters, and the setup key");t.disabled=true;try{const h=await hashPw(e1,p1);ui.me={email:e1.toLowerCase(),hash:h};const r=await api("setup",{name:n1,key:k1});if(!r.ok){ui.me=null;t.disabled=false;return toast(r.error||"Setup failed")}ui.setup=false;await enter({...r.user,hash:h});toast("Admin account created")}catch(x){ui.me=null;t.disabled=false;toast("Could not connect. Check the web address and try again.")}return}
+case"adduser":{const n=$("#sn2").value.trim(),e1=$("#se2").value.trim(),p1=$("#sp2").value;if(!n||!e1||p1.length<6)return toast("Enter a name, email and a password of 6+ characters");t.disabled=true;try{const h=await hashPw(e1,p1),r=await api("addUser",{newName:n,newEmail:e1,newHash:h});if(r.ok){ui.users=r.users;toast(n+" can now sign in")}else toast(r.error||"Could not add")}catch(x){toast("Could not connect")}return render()}
+case"login":{const e1=$("#le").value.trim(),p1=$("#lp").value;if(!e1||!p1)return toast("Enter your details and password");if(!REMOTE){ui.auth[ui.target]=true;toast("Welcome");return go(ui.target)}t.disabled=true;try{const h=await hashPw(e1,p1);ui.me={email:e1.toLowerCase(),hash:h};const r=await api("login");if(!r.ok){ui.me=null;t.disabled=false;return toast(r.error||"Could not sign in")}await enter({...r.user,hash:h});toast("Welcome")}catch(x){ui.me=null;t.disabled=false;toast("Could not connect. Check the internet and try again.")}return}
+case"logout":ui.auth={};ui.me=null;try{localStorage.removeItem(AUTH_KEY)}catch(e){}if(REMOTE)S=seed();return go("home");
+case"pick":return $("#file").click();
+case"publish":return publish();
+case"again":ui.cp={caps:{},ch:["Facebook","Instagram","TikTok","X","WhatsApp Channel"],act:"Facebook",when:"now",at:"",load:false,pub:null};return render();
+case"imp":return $("#cf").click();
+case"regen":return genCaps();
+case"msgsel":ui.msg.g="Selected contacts";ui.tab="messages";return render();
+case"addc":{const n=$("#cn").value.trim(),p=normPhone($("#cp").value),g=$("#cg").value.trim()||"General";if(!n||p.replace(/\D/g,"").length<9)return toast("Enter a name and a valid phone");if(S.ct.some(c=>c.p===p))return toast("That number is already saved");S.ct.unshift({id:Date.now(),n,p,g,out:false});save();return render()}
+case"aimsg":{t.textContent="Writing…";const r=await ai("Write a short, friendly WhatsApp message (max 3 sentences) from a mayor's office to residents in Uganda, in simple English. "+(ui.msg.text?"Improve this draft and keep its meaning: "+ui.msg.text:"Invite residents to a community meeting this Saturday.")+" Output only the message.");if(r)ui.msg.text=r;else toast("AI is not connected yet. Write the message yourself.");return render()}
+case"sendm":{const m=ui.msg,rc=recips(m.g).length;if(!m.text.trim())return toast("Write a message first");if(!m.via.length)return toast("Choose a channel");if(!rc)return toast("No contacts in this group");t.disabled=true;t.textContent="Sending…";let sentN=rc,failN=0;if(REMOTE){let r=null;try{r=await api("whatsapp",{group:m.g,ids:ui.cs.sel,text:m.text.trim()})}catch(e){}if(!r||!r.ok){t.disabled=false;t.textContent="Send to "+rc+" people";return toast((r&&r.error)||"Could not send. Check the connection and try again.")}sentN=r.sent;failN=r.failed||0}else await sleep(1200);S.ms.push({id:Date.now(),t:Date.now(),g:m.g,via:[...m.via],text:m.text.trim(),n:sentN});ui.msg.text="";if(m.g==="Selected contacts"){ui.cs.sel=[];ui.msg.g="All groups"}save();toast("Sent to "+sentN+" people"+(failN?" ("+failN+" failed)":""));return render()}
+case"sendf":{const n=$("#rn").value.trim(),m=$("#rm").value.trim();if(!n||!m)return toast("Please enter your name and message");S.fb.push({id:Date.now(),n,w:$("#rw").value,c:$("#rc").value,m,st:"New",t:Date.now(),r:""});save();toast("Thank you. Your message has reached the Mayor's office.");$("#rm").value="";return}
+case"sub":{const n=$("#sn").value.trim(),p=$("#sp").value.trim();if(!n||!p)return toast("Enter your name and phone");if(!$("#sc").checked)return toast("Please tick the agreement box");S.ct.unshift({id:Date.now(),n,p,g:$("#sg").value,out:false});save();toast("You are subscribed. Thank you.");$("#sn").value="";$("#sp").value="";return}}});
+render();
+if(REMOTE){try{const a=JSON.parse(localStorage.getItem(AUTH_KEY));if(a&&a.hash){ui.me=a;api("login").then(r=>r.ok?enter({...r.user,hash:a.hash}):(ui.me=null)).catch(()=>{ui.me=null})}}catch(e){}}
+</script>
+</body>
+</html>

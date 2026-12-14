@@ -1,0 +1,55 @@
+@import "tailwindcss";
+
+:root {
+  --civic-green: #0b3d2e;
+  --civic-green-hover: #12624a;
+  --civic-gold: #c9992f;
+  --civic-gold-ink: #241a02;
+  --civic-canvas: #f4f6f5;
+  --civic-card: #ffffff;
+  --civic-ink: #14201b;
+  --civic-muted: #5f6d66;
+  --civic-line: #e2e8e4;
+  --civic-soft: #eaf3ee;
+  --civic-bad: #b42318;
+  --civic-blue: #1d5fa8;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  background-color: var(--civic-canvas);
+  color: var(--civic-ink);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: "Fraunces", Georgia, "Times New Roman", serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 3px solid var(--civic-gold);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
