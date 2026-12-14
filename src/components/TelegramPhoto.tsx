@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ImageOff } from 'lucide-react';
-import { getAccessToken } from '../lib/supabase';
+import { apiUrl, getAccessToken } from '../lib/supabase';
 
 interface TelegramPhotoProps {
   fileId: string | null | undefined;
@@ -30,7 +30,7 @@ export function TelegramPhoto({ fileId, alt, className = '' }: TelegramPhotoProp
     (async () => {
       try {
         const token = await getAccessToken();
-        const res = await fetch(`/api/photo/${encodeURIComponent(fileId)}`, {
+        const res = await fetch(apiUrl(`/api/photo/${encodeURIComponent(fileId)}`), {
           headers: {
             Authorization: `Bearer ${token}`,
           },

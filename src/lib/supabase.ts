@@ -1,5 +1,12 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE}${path}`;
+}
+
 let supabasePromise: Promise<SupabaseClient> | null = null;
 let cachedClient: SupabaseClient | null = null;
 
@@ -11,7 +18,19 @@ async function fetchConfigWithRetry(): Promise<{
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const res = await fetch('/api/config');
+      const res = await fetch(apiUrl('/api/config'));
+
+      if (
+        res.status === 404 &&
+        !API_BASE &&
+        typeof window !== 'undefined' &&
+        window.location.hostname.endsWith('github.io')
+      ) {
+        throw new Error(
+          'Backend server URL is not configured for GitHub Pages yet. Deploy the Node server (for example via AI Studio Publish) and set VITE_API_URL in your GitHub repository variables.',
+        );
+      }
+
       const data = (await res.json().catch(() => ({}))) as {
         supabaseUrl?: string;
         supabaseAnonKey?: string;
@@ -88,9 +107,10 @@ export async function apiFetch<T = unknown>(
   const headers = new Headers(options.headers);
   headers.set('Authorization', `Bearer ${token}`);
 
+  const targetUrl = apiUrl(url);
   let response: Response;
   try {
-    response = await fetch(url, {
+    response = await fetch(targetUrl, {
       ...options,
       headers,
     });

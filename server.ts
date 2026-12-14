@@ -142,6 +142,42 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json({ limit: '15mb' }));
 
+  // Allowlisted CORS so a separately hosted frontend (e.g. https://emmysited.github.io/mayor/)
+  // can call the Node backend with Bearer tokens without using a wildcard origin.
+  const allowedOrigins = new Set<string>([
+    'https://emmysited.github.io',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ]);
+  if (process.env.APP_URL) {
+    try {
+      allowedOrigins.add(new URL(process.env.APP_URL).origin);
+    } catch {
+      // ignore invalid APP_URL
+    }
+  }
+  if (process.env.CORS_ORIGIN) {
+    for (const entry of process.env.CORS_ORIGIN.split(',')) {
+      const trimmed = entry.trim();
+      if (trimmed) allowedOrigins.add(trimmed);
+    }
+  }
+
+  app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+    const origin = req.headers.origin;
+    if (origin && allowedOrigins.has(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    }
+    if (req.method === 'OPTIONS') {
+      res.status(204).end();
+      return;
+    }
+    next();
+  });
+
   // Public Supabase client configuration (URL + public anon key only; never exposes service or Telegram secrets)
   app.get('/api/config', (_req: Request, res: Response) => {
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
