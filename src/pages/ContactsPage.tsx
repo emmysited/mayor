@@ -1,7 +1,25 @@
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { Loader2, Trash2, Upload, UserPlus } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  ClipboardPaste,
+  Loader2,
+  RotateCcw,
+  Trash2,
+  Upload,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import type { Contact } from '../types';
 import { isValidInternationalPhone, normalizeUgandaPhone } from '../lib/phone';
+import {
+  formatContactName,
+  hasUnreadableCharacters,
+  parseContactsFromFile,
+  parseContactsFromPastedText,
+  type ParsedImportResult,
+  type SkippedImportRow,
+} from '../lib/contactImport';
 import { getSupabase } from '../lib/supabase';
 
 interface ContactsPageProps {
@@ -13,6 +31,18 @@ interface ContactsPageProps {
   onContactsUpdated: () => Promise<void>;
   onToast: (type: 'success' | 'error' | 'info', text: string) => void;
 }
+
+interface ImportSummaryState {
+  sourceLabel: string;
+  addedCount: number;
+  duplicatesSkipped: number;
+  groupsUpdated: number;
+  skippedRows: SkippedImportRow[];
+  insertedIds: string[];
+  revertedGroups: Array<{ id: string; previousGrp: string }>;
+}
+
+const IMPORT_BATCH_SIZE = 500;
 
 export function ContactsPage({
   contacts,
@@ -28,9 +58,21 @@ export function ContactsPage({
   const [phone, setPhone] = useState('');
   const [grp, setGrp] = useState('');
   const [saving, setSaving] = useState(false);
-  const [importing, setImporting] = useState(false);
-  const [bulkBusy, setBulkBusy] = useState(false);
 
+  const [importing, setImporting] = useState(false);
+  const [importProgress, setImportProgress] = useState<{
+    done: number;
+    total: number;
+    label: string;
+  } | null>(null);
+  const [importSummary, setImportSummary] = useState<ImportSummaryState | null>(null);
+  const [showSkipped, setShowSkipped] = useState(false);
+  const [undoing, setUndoing] = useState(false);
+
+  const [showPasteBox, setShowPasteBox] = useState(false);
+  const [pastedText, setPastedText] = useState('');
+
+  const [bulkBusy, setBulkBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState('All');
 
@@ -61,12 +103,16 @@ export function ContactsPage({
 
   async function handleAddContact(e: FormEvent) {
     e.preventDefault();
-    const cleanName = name.trim();
+    const cleanName = formatContactName(name);
     const normalizedPhone = normalizeUgandaPhone(phone);
     const cleanGroup = grp.trim() || 'General';
 
     if (!cleanName) {
       onToast('error', 'Enter a contact name.');
+      return;
+    }
+    if (hasUnreadableCharacters(cleanName) || hasUnreadableCharacters(cleanGroup)) {
+      onToast('error', 'Contact name or group contains unreadable characters.');
       return;
     }
     if (!isValidInternationalPhone(normalizedPhone)) {
@@ -104,62 +150,172 @@ export function ContactsPage({
     }
   }
 
+  async function executeImmediateImport(parsed: ParsedImportResult) {
+    const existingByPhone = new Map<string, Contact>();
+    for (const c of contacts) {
+      existingByPhone.set(c.phone, c);
+    }
+
+    const seenInFile = new Set<string>();
+    const toInsert: Array<{
+      name: string;
+      phone: string;
+      grp: string;
+      opted_out: boolean;
+    }> = [];
+    const groupUpdates = new Map<
+      string,
+      { id: string; previousGrp: string; nextGrp: string }
+    >();
+    let duplicatesSkipped = 0;
+
+    for (const row of parsed.rows) {
+      if (
+        !row.name ||
+        !row.phone ||
+        hasUnreadableCharacters(row.name) ||
+        hasUnreadableCharacters(row.phone)
+      ) {
+        continue;
+      }
+
+      if (seenInFile.has(row.phone)) {
+        duplicatesSkipped++;
+        continue;
+      }
+      seenInFile.add(row.phone);
+
+      const existing = existingByPhone.get(row.phone);
+      if (existing) {
+        duplicatesSkipped++;
+        const shouldUpdateGroup =
+          row.grp !== existing.grp &&
+          (row.hasExplicitGroup ||
+            existing.grp === 'Imported' ||
+            existing.grp === 'General');
+        if (shouldUpdateGroup) {
+          groupUpdates.set(existing.id, {
+            id: existing.id,
+            previousGrp: existing.grp,
+            nextGrp: row.grp,
+          });
+        }
+        continue;
+      }
+
+      toInsert.push({
+        name: row.name,
+        phone: row.phone,
+        grp: row.grp,
+        opted_out: false,
+      });
+    }
+
+    const updateList = Array.from(groupUpdates.values());
+    const totalOps = toInsert.length + updateList.length;
+
+    if (totalOps === 0 && parsed.skippedRows.length === 0) {
+      onToast('info', 'No contacts found to import.');
+      return;
+    }
+
+    const supabase = await getSupabase();
+    const insertedIds: string[] = [];
+    const revertedGroups: Array<{ id: string; previousGrp: string }> = [];
+    let processed = 0;
+
+    if (toInsert.length > 0) {
+      setImportProgress({
+        done: 0,
+        total: totalOps,
+        label: 'Adding contacts...',
+      });
+
+      for (let i = 0; i < toInsert.length; i += IMPORT_BATCH_SIZE) {
+        const batch = toInsert.slice(i, i + IMPORT_BATCH_SIZE);
+        const { data, error } = await supabase
+          .from('contacts')
+          .insert(batch)
+          .select('id');
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        if (data) {
+          for (const item of data) {
+            if (item && typeof item.id === 'string') {
+              insertedIds.push(item.id);
+            }
+          }
+        }
+
+        processed += batch.length;
+        setImportProgress({
+          done: processed,
+          total: totalOps,
+          label: `Added ${processed.toLocaleString()} of ${toInsert.length.toLocaleString()} contacts...`,
+        });
+      }
+    }
+
+    if (updateList.length > 0) {
+      const UPDATE_CHUNK = 25;
+      for (let i = 0; i < updateList.length; i += UPDATE_CHUNK) {
+        const chunk = updateList.slice(i, i + UPDATE_CHUNK);
+        const results = await Promise.all(
+          chunk.map(async (u) => {
+            const { error } = await supabase
+              .from('contacts')
+              .update({ grp: u.nextGrp })
+              .eq('id', u.id);
+            return { u, error };
+          }),
+        );
+
+        for (const res of results) {
+          if (res.error) throw new Error(res.error.message);
+          revertedGroups.push({
+            id: res.u.id,
+            previousGrp: res.u.previousGrp,
+          });
+        }
+
+        processed += chunk.length;
+        setImportProgress({
+          done: processed,
+          total: totalOps,
+          label: 'Updating groups on existing contacts...',
+        });
+      }
+    }
+
+    await onContactsUpdated();
+
+    setImportSummary({
+      sourceLabel: parsed.sourceLabel,
+      addedCount: insertedIds.length,
+      duplicatesSkipped,
+      groupsUpdated: revertedGroups.length,
+      skippedRows: parsed.skippedRows,
+      insertedIds,
+      revertedGroups,
+    });
+    setShowSkipped(false);
+    setShowPasteBox(false);
+    setPastedText('');
+  }
+
   async function handleImportFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
     setImporting(true);
+    setImportProgress({ done: 0, total: 1, label: 'Reading file...' });
+
     try {
-      const text = await file.text();
-      const lines = text.split(/\r?\n/);
-      const existingPhones = new Set(contacts.map((c) => c.phone));
-      const toInsert: Array<{ name: string; phone: string; grp: string; opted_out: boolean }> = [];
-
-      for (const rawLine of lines) {
-        const line = rawLine.trim();
-        if (!line) continue;
-
-        const parts = line
-          .split(/[,;\t]/)
-          .map((part) => part.trim().replace(/^["']|["']$/g, ''));
-
-        if (parts.length < 2) continue;
-
-        // Skip common header rows
-        if (
-          parts[0].toLowerCase() === 'name' &&
-          parts[1].toLowerCase().includes('phone')
-        ) {
-          continue;
-        }
-
-        const rowName = parts[0];
-        const rowPhone = normalizeUgandaPhone(parts[1]);
-        const rowGroup = parts[2] || 'Imported';
-
-        if (!rowName || !isValidInternationalPhone(rowPhone)) continue;
-        if (existingPhones.has(rowPhone)) continue;
-
-        existingPhones.add(rowPhone);
-        toInsert.push({
-          name: rowName,
-          phone: rowPhone,
-          grp: rowGroup,
-          opted_out: false,
-        });
-      }
-
-      if (toInsert.length === 0) {
-        onToast('info', 'No new valid contacts found. Format: name, phone, group');
-        return;
-      }
-
-      const supabase = await getSupabase();
-      const { error } = await supabase.from('contacts').insert(toInsert);
-      if (error) throw new Error(error.message);
-
-      await onContactsUpdated();
-      onToast('success', `${toInsert.length} contacts imported.`);
+      const parsed = await parseContactsFromFile(file);
+      await executeImmediateImport(parsed);
     } catch (err) {
       onToast(
         'error',
@@ -167,8 +323,97 @@ export function ContactsPage({
       );
     } finally {
       setImporting(false);
+      setImportProgress(null);
       e.target.value = '';
     }
+  }
+
+  async function handleImportPasted() {
+    setImporting(true);
+    setImportProgress({ done: 0, total: 1, label: 'Reading pasted rows...' });
+
+    try {
+      const parsed = parseContactsFromPastedText(pastedText);
+      await executeImmediateImport(parsed);
+    } catch (err) {
+      onToast(
+        'error',
+        err instanceof Error ? err.message : 'Could not import pasted text.',
+      );
+    } finally {
+      setImporting(false);
+      setImportProgress(null);
+    }
+  }
+
+  async function handleUndoImport() {
+    if (!importSummary) return;
+    const { insertedIds, revertedGroups } = importSummary;
+    if (insertedIds.length === 0 && revertedGroups.length === 0) return;
+
+    setUndoing(true);
+    try {
+      const supabase = await getSupabase();
+
+      for (let i = 0; i < insertedIds.length; i += IMPORT_BATCH_SIZE) {
+        const batch = insertedIds.slice(i, i + IMPORT_BATCH_SIZE);
+        const { error } = await supabase.from('contacts').delete().in('id', batch);
+        if (error) throw new Error(error.message);
+      }
+
+      const UPDATE_CHUNK = 25;
+      for (let i = 0; i < revertedGroups.length; i += UPDATE_CHUNK) {
+        const chunk = revertedGroups.slice(i, i + UPDATE_CHUNK);
+        const results = await Promise.all(
+          chunk.map((item) =>
+            supabase
+              .from('contacts')
+              .update({ grp: item.previousGrp })
+              .eq('id', item.id),
+          ),
+        );
+        for (const r of results) {
+          if (r.error) throw new Error(r.error.message);
+        }
+      }
+
+      const removedCount = insertedIds.length;
+      setImportSummary(null);
+      setShowSkipped(false);
+      await onContactsUpdated();
+      onToast(
+        'info',
+        `Import undone. ${removedCount} ${removedCount === 1 ? 'contact' : 'contacts'} removed.`,
+      );
+    } catch (err) {
+      onToast(
+        'error',
+        err instanceof Error ? err.message : 'Could not undo this import.',
+      );
+    } finally {
+      setUndoing(false);
+    }
+  }
+
+  function formatSummarySentence(summary: ImportSummaryState): string {
+    const parts: string[] = [
+      `${summary.addedCount.toLocaleString()} ${summary.addedCount === 1 ? 'contact' : 'contacts'} added`,
+    ];
+    if (summary.duplicatesSkipped > 0) {
+      const groupNote =
+        summary.groupsUpdated > 0
+          ? ` (${summary.groupsUpdated.toLocaleString()} ${summary.groupsUpdated === 1 ? 'group' : 'groups'} updated)`
+          : '';
+      parts.push(
+        `${summary.duplicatesSkipped.toLocaleString()} ${summary.duplicatesSkipped === 1 ? 'duplicate' : 'duplicates'} skipped${groupNote}`,
+      );
+    }
+    if (summary.skippedRows.length > 0) {
+      parts.push(
+        `${summary.skippedRows.length.toLocaleString()} ${summary.skippedRows.length === 1 ? 'row' : 'rows'} skipped (no valid phone number)`,
+      );
+    }
+    return parts.join(', ');
   }
 
   function toggleOne(id: string) {
@@ -295,33 +540,224 @@ export function ContactsPage({
             Contacts
           </h1>
           <p className="text-sm text-[#5f6d66] mt-1">
-            Community phone numbers saved in international format (+256).
+            Upload any Excel, CSV, ODS, or text list—or paste directly from Excel.
           </p>
         </div>
 
-        <div>
+        <div className="flex flex-wrap gap-2">
           <input
             ref={importInputRef}
             type="file"
-            accept=".csv,.txt"
+            accept=".xlsx,.xls,.csv,.txt,.ods"
             onChange={handleImportFile}
             className="hidden"
           />
           <button
             type="button"
             onClick={() => importInputRef.current?.click()}
-            disabled={importing}
-            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#e2e8e4] bg-white hover:bg-[#eaf3ee] text-[#12624a] font-semibold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+            disabled={importing || undoing}
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#c9992f] hover:bg-[#b58724] text-[#241a02] font-bold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
           >
             {importing ? (
               <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
             ) : (
               <Upload className="w-4 h-4" aria-hidden="true" />
             )}
-            Import list
+            Import file
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setShowPasteBox((v) => !v)}
+            disabled={importing || undoing}
+            className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#e2e8e4] bg-white hover:bg-[#eaf3ee] text-[#12624a] font-semibold text-sm inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-60"
+          >
+            <ClipboardPaste className="w-4 h-4" aria-hidden="true" />
+            Paste from Excel
           </button>
         </div>
       </div>
+
+      {/* Paste from Excel Box */}
+      {showPasteBox && (
+        <section className="bg-white border border-[#e2e8e4] rounded-2xl p-5 shadow-xs space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[#14201b]">
+                Paste contacts from Excel
+              </h2>
+              <p className="text-sm text-[#5f6d66]">
+                Copy columns from Excel or Google Sheets and paste them below.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowPasteBox(false)}
+              aria-label="Close paste box"
+              className="min-w-[40px] min-h-[40px] rounded-xl border border-[#e2e8e4] grid place-items-center text-[#5f6d66] cursor-pointer"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <textarea
+            rows={6}
+            value={pastedText}
+            onChange={(e) => setPastedText(e.target.value)}
+            placeholder={'Name\tPhone\tWard\nJane Namukasa\t0772 123 456\tWard 1\nSamuel Okello\t782998877\tWard 2'}
+            disabled={importing}
+            aria-label="Paste contact rows from Excel"
+            className="w-full p-3.5 rounded-xl border-[1.5px] border-[#e2e8e4] bg-white text-sm font-mono"
+          />
+
+          <div className="flex flex-wrap gap-2.5">
+            <button
+              type="button"
+              disabled={importing || !pastedText.trim()}
+              onClick={() => void handleImportPasted()}
+              className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#0b3d2e] hover:bg-[#12624a] text-white font-semibold text-sm inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              {importing && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+              Import pasted list
+            </button>
+            <button
+              type="button"
+              disabled={importing}
+              onClick={() => {
+                setShowPasteBox(false);
+                setPastedText('');
+              }}
+              className="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#e2e8e4] bg-white text-sm font-semibold text-[#5f6d66] cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
+
+      {/* Batch Import Progress */}
+      {importProgress && (
+        <section
+          aria-live="polite"
+          className="bg-white border border-[#12624a] rounded-2xl p-4 shadow-xs space-y-2"
+        >
+          <div className="flex items-center justify-between gap-3 text-sm font-semibold text-[#0b3d2e]">
+            <span className="inline-flex items-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              {importProgress.label}
+            </span>
+            <span className="tabular-nums text-xs text-[#5f6d66]">
+              {Math.min(
+                100,
+                Math.round(
+                  (importProgress.done / Math.max(importProgress.total, 1)) * 100,
+                ),
+              )}
+              %
+            </span>
+          </div>
+          <div className="h-2.5 rounded-full bg-[#eaf3ee] overflow-hidden">
+            <div
+              className="h-full rounded-full bg-[#12624a] transition-all duration-200"
+              style={{
+                width: `${Math.min(
+                  100,
+                  Math.round(
+                    (importProgress.done / Math.max(importProgress.total, 1)) * 100,
+                  ),
+                )}%`,
+              }}
+            />
+          </div>
+        </section>
+      )}
+
+      {/* Post-Import Summary */}
+      {importSummary && !importProgress && (
+        <section
+          aria-label="Import summary"
+          className="bg-[#eaf3ee] border border-[#12624a]/30 rounded-2xl p-4 sm:p-5 space-y-3"
+        >
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <div className="text-xs font-semibold text-[#12624a]">
+                Import finished · {importSummary.sourceLabel}
+              </div>
+              <p className="text-base font-bold text-[#14201b] mt-0.5 tabular-nums">
+                {formatSummarySentence(importSummary)}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                setImportSummary(null);
+                setShowSkipped(false);
+              }}
+              aria-label="Dismiss import summary"
+              className="min-w-[38px] min-h-[38px] rounded-xl bg-white/80 border border-[#cde2d6] grid place-items-center text-[#5f6d66] cursor-pointer"
+            >
+              <X className="w-4 h-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2.5">
+            {(importSummary.insertedIds.length > 0 ||
+              importSummary.revertedGroups.length > 0) && (
+              <button
+                type="button"
+                disabled={undoing}
+                onClick={() => void handleUndoImport()}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-[#cde2d6] hover:bg-[#fef2f2] hover:border-[#fecaca] text-sm font-semibold text-[#b42318] inline-flex items-center gap-2 cursor-pointer disabled:opacity-60"
+              >
+                {undoing ? (
+                  <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RotateCcw className="w-4 h-4" aria-hidden="true" />
+                )}
+                Undo import
+              </button>
+            )}
+
+            {importSummary.skippedRows.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowSkipped((v) => !v)}
+                className="min-h-[42px] px-4 py-2 rounded-xl bg-white border border-[#cde2d6] text-sm font-semibold text-[#0b3d2e] inline-flex items-center gap-1.5 cursor-pointer"
+              >
+                {showSkipped ? (
+                  <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                )}
+                {showSkipped ? 'Hide' : 'See'} skipped rows ({importSummary.skippedRows.length})
+              </button>
+            )}
+          </div>
+
+          {showSkipped && importSummary.skippedRows.length > 0 && (
+            <div className="max-h-60 overflow-y-auto rounded-xl bg-white border border-[#cde2d6] divide-y divide-[#e2e8e4]">
+              {importSummary.skippedRows.map((row, idx) => (
+                <div
+                  key={`${row.sheetName}-${row.rowNumber}-${idx}`}
+                  className="px-3.5 py-2.5 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-[#14201b] tabular-nums">
+                      {row.sheetName} · Row {row.rowNumber}
+                    </span>
+                    <span className="text-xs font-medium text-[#b42318]">
+                      {row.reason}
+                    </span>
+                  </div>
+                  <div className="text-xs text-[#5f6d66] mt-0.5 break-all">
+                    {row.rawText}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* Add Contact Card */}
       <form
@@ -505,7 +941,7 @@ export function ContactsPage({
         ) : visible.length === 0 ? (
           <div className="rounded-xl bg-[#f4f6f5] p-6 text-center text-sm text-[#5f6d66]">
             {contacts.length === 0
-              ? 'No contacts yet. Add one above or import a CSV/TXT list (name, phone, group).'
+              ? 'No contacts yet. Add one above, upload an Excel/CSV/ODS/TXT file, or paste directly from Excel.'
               : 'No contacts match your search or selected group.'}
           </div>
         ) : (
